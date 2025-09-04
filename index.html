@@ -1,0 +1,3039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Darpan Book - Social Messenger & Exam System</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  :root{
+    --brand:#1877f2; --bg:#f0f2f5; --card:#fff; --muted:#6b6b6b;
+    --mine:#DCF8C6; --theirs:#ffffff; --danger:#ff3b30; --ok:#15a34a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);}
+  .app{position:relative;max-width:420px;height:100vh;margin:0 auto;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.15);display:flex;flex-direction:column}
+
+  /* Global header */
+  .header{height:56px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 14px;position:fixed;top:0;left:0;right:0;max-width:420px;margin:0 auto;z-index:100}
+  .title{font-weight:800;font-size:18px}
+  .hdr-actions i{font-size:18px;margin-left:14px;cursor:pointer;position:relative}
+  .badge{position:absolute;top:-6px;right:-8px;background:#ff3b30;color:#fff;font-size:10px;border-radius:10px;padding:1px 5px;display:none}
+
+  /* Hide header on login and profile pages */
+  #page-login .header,
+  .profile-page .header {
+    display: none !important;
+  }
+
+  /* Pages */
+  .page{display:none;flex:1;overflow:auto;background:#fafafa;padding:12px 12px 84px;} /* keep bottom padding so content not hidden behind nav */
+  .page.active{display:block}
+  .page-content{padding-top:56px;padding-bottom:68px;height:100%;overflow:auto}
+
+  /* Login */
+  .login{padding:24px}
+  .brand{color:var(--brand);font-weight:800;font-size:36px;text-align:center;margin:8px 0 16px}
+  .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 4px 12px rgba(0,0,0,.08);margin-bottom:10px}
+  input,button,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:8px 0;font-size:15px}
+  textarea{resize:vertical}
+  button{background:var(--brand);color:#fff;border:none;font-weight:700;cursor:pointer}
+  .btn-ghost{background:#eee;color:#333}
+  .btn-danger{background:var(--danger)}
+  .btn-ok{background:var(--ok)}
+  .link{color:var(--brand);text-align:center;cursor:pointer;margin-top:6px}
+
+  /* Bottom Nav (fixed, flush to bottom) */
+  .nav{
+    height:50px;background:#fff;border-top:1px solid #e9e9e9;
+    display:flex;justify-content:space-around;align-items:center;
+    position:fixed;left:0;right:0;bottom:0;max-width:450px;margin:0 auto;z-index:50;
+  }
+  .nav .tab{text-align:center;font-size:12px;color:#555;cursor:pointer;line-height:1}
+  .nav .tab i{display:block;font-size:20px;margin-bottom:4px}
+  .nav .tab.active{color:var(--brand)}
+
+  /* Generic */
+  .row{background:#fff;border:1px solid #eee;border-radius:12px;padding:12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+  .left{display:flex;align-items:center;gap:10px}
+  .avatar{width:36px;height:36px;border-radius:50%;background:#e3e3e3;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .muted{color:var(--muted);font-size:13px}
+  .small{font-size:12px}
+
+  /* Chat */
+  .chat-container {
+    display: flex;
+    flex-direction: column;
+    height: 200vh; /* Full viewport height */
+    position: relative;
+  }
+  .chat-header {
+    height: 60px;
+    background: #1877f2;
+    color: white;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .chat-header-info {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    margin-left: 5px;
+  }
+  .chat-header-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    margin-right: 00px;
+    background: #e3e3e3;
+    display: flex;
+    align-items: center;
+    justify-content:center;
+    font-weight: bold;
+    color: #333;
+  }
+  .chat-header-name {
+    font-weight: bold;
+  }
+  .chat-header-status {
+    font-size: 12px;
+  }
+  .chat-header-actions {
+    display: flex;
+    gap: 15px;
+  }
+  .chat-header-actions i {
+    font-size: 20px;
+    cursor: pointer;
+  }
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    background: #f7fbff;
+    margin-bottom: 50px; /* Space for input */
+  }
+  .msg-row{display:flex;align-items:flex-end;margin:8px 0;gap:8px}
+  .msg-row.mine{justify-content:flex-end}
+  .msg-bubble{max-width:100%;padding:8px 8px;border-radius:14px;line-height:1.25;font-size:14px;box-shadow:0 2px 2px rgba(0,0,0,.06)}
+  .msg-row.mine .msg-bubble{background:var(--mine); border-top-right-radius:1px}
+  .msg-row.theirs .msg-bubble{background:var(--theirs); border-top-left-radius:1px}
+  .msg-meta{font-size:11px;color:#8a8a8a;margin-top:0.0px}
+  .mini-avatar{width:26px;height:26px;border-radius:50%;background:#e3e3e3;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+  .msg-row.mine .mini-avatar{display:none}
+  .chat-input-container {
+    padding: 2px;
+    background: white;
+    border-top: 1px solid #eee;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+  .chat-input {
+    display: flex;
+    gap: 8px;
+  }
+  .chat-input input {
+    flex: 1;
+    border-radius: 999px;
+    padding: 12px 14px;
+  }
+  .send-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 30%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Fullscreen chat mode */
+  .chat-fullscreen .header {
+    display: none !important;
+  }
+  .chat-fullscreen .nav {
+    display: none !important;
+  }
+  .chat-fullscreen .page {
+    padding: 0.0 !important;
+  }
+  .chat-fullscreen .chat-container {
+    height: 100vh !important;
+  }
+  
+    /* Profile + grid */
+  .profile-card{background:#fff;border:10px solid #eee;border-radius:30px;padding:30px;margin-bottom:12px}
+  .grid{display:grid;grid-template-columns:10fr 1fr;gap:10px}
+  .opt{background:#fff;border:1px solid #eee;border-radius:50px;padding:50px;text-align:center;cursor:pointer}
+  #error{color:#ff3b30;font-size:13px;text-align:center;margin-top:2px;display:none}
+
+  /* Exam builder / player */
+  .flex{display:flex;gap:8px;align-items:center}
+  .pill{display:inline-block;padding:6px 10px;border:1px solid #ddd;border-radius:999px;font-size:12px;margin-right:6px}
+  .q-item{background:#fff;border:1px solid #eee;border-radius:10px;padding:10px;margin:8px 0}
+  .q-meta{font-size:12px;color:#666}
+  .timer{font-weight:800}
+
+  /* A4-like result card */
+  .a4{background:#fff;border:1px solid #ddd;border-radius:10px;padding:4px;margin:20px 0}
+  .a4-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed #ccc;padding-bottom:8px;margin-bottom:8px}
+  .logo-title{font-weight:800}
+  .passport{width:70px;height:80px;border:1px solid #aaa;background:#f3f3f3;object-fit:cover}
+  table{width:100%;border-collapse:collapse}
+  th,td{border:1px solid #ddd;padding:4px;text-align:left}
+  .right{text-align:right}
+
+  /* Notice cards */
+  .notice-card{background:#fff;border:1px solid #eee;border-radius:10px;padding:10px;margin:8px 0}
+  .notice-img{width:100%;max-height:600px;object-fit:cover;border-radius:10px;border:2px solid #eee;margin-top:8px;cursor:pointer}
+
+  /* Profile Edit */
+  .profile-edit{display:none}
+  .profile-edit.active{display:block}
+  .profile-pic{width:100px;height:100px;border-radius:100%;object-fit:cover;margin:0 auto;display:block;border:3px solid var(--brand)}
+  .profile-center{text-align:center;margin:16px 0}
+  .back-btn{background:none;border:none;font-size:20px;cursor:pointer;position:absolute;left:2px;top:2px}
+  
+  /* Profile Sidebar */
+  .profile-sidebar{width:100%;background:#fff;border-right:1px solid #eee}
+  .profile-menu{padding:0;margin:0;list-style:none}
+  .profile-menu li{padding:12px 16px;border-bottom:1px solid #eee;cursor:pointer;display:flex;align-items:center;gap:10px}
+  .profile-menu li i{width:24px;text-align:center}
+  .profile-menu li.active{background:#f5f5f5;color:var(--brand)}
+  .profile-content{padding:16px;flex:1}
+
+  /* Results Page */
+  .results-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .results-header h3{margin:0}
+  .results-container{max-height:calc(100vh - 180px);overflow:auto}
+
+  /* Photo Selector */
+  .photo-selector{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);z-index:1000;align-items:center;justify-content:center}
+  .photo-selector.active{display:flex}
+  .photo-selector-content{background:#fff;border-radius:12px;padding:16px;width:90%;max-width:400px;max-height:90vh;overflow:auto}
+  .photo-selector-title{font-weight:bold;margin-bottom:12px}
+  .photo-selector-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .photo-selector-option{width:100%;height:100px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid transparent}
+  .photo-selector-option.selected{border-color:var(--brand)}
+  .photo-selector-actions{margin-top:12px;display:flex;justify-content:flex-end;gap:8px}
+
+  /* Exam status toggle */
+  .toggle-container{display:flex;align-items:center;gap:8px}
+  .toggle-switch{position:relative;display:inline-block;width:50px;height:24px}
+  .toggle-switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background-color:#ccc;transition:.4s;border-radius:24px}
+  .slider:before{position:absolute;content:"";height:16px;width:16px;left:4px;bottom:4px;background-color:white;transition:.4s;border-radius:50%}
+  input:checked + .slider{background-color:var(--ok)}
+  input:checked + .slider:before{transform:translateX(26px)}
+  .toggle-label{font-size:14px}
+
+  /* Exam quick access */
+  .exam-quick-access{margin-top:12px}
+  .exam-quick-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid #eee}
+  .exam-quick-item:last-child{border-bottom:none}
+  .exam-quick-info{flex:1}
+  .exam-quick-status{padding:4px 8px;border-radius:4px;font-size:12px}
+  .exam-quick-status.active{background-color:#e6f7ee;color:var(--ok)}
+  .exam-quick-status.inactive{background-color:#ffebee;color:var(--danger)}
+  .exam-quick-action{width:80px;text-align:right}
+
+  /* Profile Pages */
+  .profile-page {
+    display: none;
+    flex-direction: column;
+    height: 100%;
+  }
+  .profile-page.active {
+    display: flex;
+  }
+  .profile-header {
+    height: 45px;
+    background: ;
+    color: white;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .profile-header-title {
+    font-weight: bold;
+    margin-left: 10px;
+    flex: 1;
+  }
+  .profile-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+  }
+
+  /* Help Page */
+  .help-page {
+    padding: 16px;
+  }
+  .help-section {
+    margin-bottom: 20px;
+  }
+  .help-section h3 {
+    color: var(--brand);
+    border-bottom: 1px solid #eee;
+    padding-bottom: 6px;
+  }
+  .help-item {
+    margin-bottom: 12px;
+  }
+  .help-item h4 {
+    margin-bottom: 4px;
+  }
+  .help-item p {
+    margin-top: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  
+  /* Book PDF Section */
+  .book-card {
+    background: #fff;
+    border: 1px solid #eee;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .book-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  }
+  .book-icon {
+    font-size: 24px;
+    color: #e74c3c;
+    margin-right: 10px;
+  }
+  .book-info {
+    flex: 1;
+  }
+  .book-meta {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .book-view {
+    color: var(--brand);
+    font-weight: bold;
+  }
+  
+  /* PDF Viewer */
+  .pdf-viewer {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.9);
+    z-index: 2000;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .pdf-viewer.active {
+    display: flex;
+  }
+  .pdf-container {
+    width: 90%;
+    height: 80%;
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .pdf-toolbar {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px;
+    background: #f1f1f1;
+    border-bottom: 1px solid #ddd;
+  }
+  .pdf-close {
+    background: var(--danger);
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  
+  /* Notification styles */
+  .notification-toast {
+    position: fixed;
+    bottom: 70px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #333;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    z-index: 3000;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    max-width: 90%;
+  }
+  .notification-icon {
+    font-size: 20px;
+  }
+  
+  /* Option selection styling - IMPROVED */
+  .option-label {
+    display: flex;
+    align-items: center;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+  }
+  .option-label:hover {
+    background: #f9f9f9;
+  }
+  .option-label input[type="radio"] {
+    margin-right: 12px;
+    width: 18px;
+    height: 18px;
+  }
+  .option-label.selected {
+    background: #e6f7ff;
+    border-color: var(--brand);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  .option-label.locked {
+    background: #f5f5f5;
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+  .option-text {
+    flex: 1;
+    font-size: 15px;
+  }
+  
+  /* Question container improvements */
+  .question-container {
+    margin-bottom: 20px;
+    padding: 15px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .question-text {
+    font-weight: 600;
+    margin-bottom: 15px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  
+  /* Separate headers for different pages */
+  .login-header {
+    background: var(--brand);
+    color: white;
+    padding: 16px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 20px;
+    border-radius: 0 0 15px 15px;
+    margin-bottom: 20px;
+  }
+  
+  /* Mobile notification improvements */
+  @media (max-width: 480px) {
+    .notification-toast {
+      bottom: 80px;
+      padding: 10px 16px;
+      font-size: 14px;
+    }
+    
+    .option-label {
+      padding: 10px;
+    }
+    
+    .option-label input[type="radio"] {
+      margin-right: 10px;
+      width: 16px;
+      height: 16px;
+    }
+  }
+  
+  /* Book upload form improvements */
+  .book-upload-form {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .book-upload-form h4 {
+    margin-top: 0;
+    margin-bottom: 16px;
+    color: var(--brand);
+  }
+  
+  /* Exam option grid layout */
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  
+  /* New styles for chat reactions and message options */
+  .msg-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  
+  .msg-row:hover .msg-actions {
+    opacity: 1;
+  }
+  
+  .reaction-btn, .msg-option-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--muted);
+    padding: 4px;
+  }
+  
+  .reaction-btn:hover, .msg-option-btn:hover {
+    color: var(--brand);
+  }
+  
+  .reaction-picker {
+    position: absolute;
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    padding: 8px;
+    display: none;
+    z-index: 100;
+  }
+  
+  .reaction-picker span {
+    font-size: 20px;
+    margin: 0 4px;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  
+  .reaction-picker span:hover {
+    transform: scale(1.3);
+  }
+  
+  .msg-reactions {
+    display: flex;
+    gap: 4px;
+    margin-top: 4px;
+    flex-wrap: wrap;
+  }
+  
+  .reaction {
+    background: rgba(0,0,0,0.05);
+    border-radius: 10px;
+    padding: 2px 6px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  
+  .reaction-count {
+    font-size: 10px;
+    color: var(--muted);
+  }
+  
+  /* Search bar - UPDATED */
+  .search-container {
+    position: fixed;
+    top: 56px;
+    left: 0;
+    right: 0;
+    padding: 10px;
+    background: white;
+    border-bottom: 1px solid #eee;
+    display: none;
+    z-index: 90;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+  
+  .search-input {
+    display: flex;
+    align-items: center;
+    background: #f0f2f5;
+    border-radius: 18px;
+    padding: 8px 12px;
+  }
+  
+  .search-input input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 0;
+    margin: 0;
+  }
+  
+  .search-input i {
+    color: var(--muted);
+    margin-right: 8px;
+  }
+  
+  /* Pull to refresh */
+  .pull-to-refresh {
+    text-align: center;
+    padding: 10px;
+    color: var(--muted);
+  }
+  
+  /* Message context menu */
+  .context-menu {
+    position: absolute;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    z-index: 1000;
+    display: none;
+  }
+  
+  .context-menu-item {
+    padding: 12px 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  
+  .context-menu-item:hover {
+    background: #f0f2f5;
+  }
+  
+  /* Mobile notification bar */
+  .mobile-notification-bar {
+    position: fixed;
+    top: 56px;
+    left: 0;
+    right: 0;
+    background: #333;
+    color: white;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 90;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+  
+  .mobile-notification-content {
+    flex: 1;
+    margin: 0 10px;
+    font-size: 14px;
+  }
+  
+  .mobile-notification-close {
+    background: none;
+    border: none;
+    color: white;
+    cursor: pointer;
+  }
+  
+  /* Search mode - NEW */
+  .search-mode .header {
+    display: flex !important;
+  }
+  
+  .search-mode .nav {
+    display: none !important;
+  }
+  
+  .search-mode .page-content {
+    padding-top: 106px !important; /* header + search bar height */
+  }
+  
+  .search-results {
+    padding: 16px;
+  }
+  
+  .search-result-item {
+    background: white;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  .search-result-header {
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: var(--brand);
+  }
+  
+  .search-result-content {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  
+  .search-result-meta {
+    font-size: 12px;
+    color: #999;
+    margin-top: 4px;
+  }
+
+  /* Fullscreen image viewer */
+  .image-viewer {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.95);
+    z-index: 2000;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .image-viewer.active {
+    display: flex;
+  }
+  
+  .image-viewer img {
+    max-width: 95%;
+    max-height: 80%;
+    object-fit: contain;
+  }
+  
+  .image-viewer-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: var(--danger);
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 20px;
+  }
+  
+@media print{
+    body{background:#fff}
+    .nav,.header{display:none!important}
+    .page{padding:0}
+    .a4{width:300mm;min-height:297mm;margin:0 auto;border:none}
+  }
+  
+</style>
+</head>
+<body>
+<div class="app">
+   
+  <!-- LOGIN PAGE -->
+  <div id="page-login" class="page active">
+    <div class="login-header">दर्पण पाठशाला</div>
+    <div class="login"><br><br><br><br>
+      <div class="brand">Login Page</div>
+<br><br>
+      <div class="card" id="loginCard">
+        <input type="email" id="loginEmail" placeholder="Email">
+        <input type="password" id="loginPassword" placeholder="Password">
+        <button id="loginBtn">Log In</button>
+        <div id="error"></div>
+        <div class="link" id="toRegister">Create new account</div>
+      </div>
+
+      <div class="card" id="registerCard" style="display:none;">
+        <input type="text" id="regName" placeholder="Full Name">
+        <input type="email" id="regEmail" placeholder="Email">
+        <input type="password" id="regPassword" placeholder="Password">
+        <button id="registerBtn">Create Account</button>
+        <button id="toLogin" class="btn-ghost">Back to Login</button>
+      </div>
+
+      <p class="muted" style="text-align:center;margin-top:8px">Computer Training & Exam System</p>
+    </div>
+  </div>
+ 
+
+  <!-- USER PANEL -->
+  <div class="header" id="user-header">
+    <div class="title">दर्पण पाठशाला</div>
+    <div class="hdr-actions">
+      <i class="fas fa-search" title="Search" id="user-search-btn"></i>
+      <i class="fas fa-bell" title="Notifications" id="user-notification-icon">
+        <span class="badge" id="user-notification-badge">0</span>
+      </i>
+    </div>
+  </div>
+
+  <!-- Search Container -->
+  <div class="search-container" id="user-search-container">
+    <div class="search-input">
+      <i class="fas fa-search"></i>
+      <input type="text" id="user-search-input" placeholder="Search messages, users, notices...">
+      <i class="fas fa-times" id="user-search-close"></i>
+    </div>
+  </div>
+
+  <!-- Mobile Notification Bar -->
+  <div class="mobile-notification-bar" id="mobile-notification-bar" style="display: none;">
+    <i class="fas fa-bell"></i>
+    <div class="mobile-notification-content" id="mobile-notification-content"></div>
+    <button class="mobile-notification-close" id="mobile-notification-close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+
+  <div id="page-user" class="page">
+    <!-- Chat -->
+    <div id="user-tab-chat" class="tab-content">
+      <div class="chat-container">
+        <div class="chat-header">
+          <button class="back-btn" id="backFromChat"><i class="fas fa-arrow-left"></i></button>
+          <div class="chat-header-info">
+            <div class="chat-header-avatar" id="userChatIcon">A</div>
+            <div>
+              <div class="chat-header-name" id="userChatName">Admin Group</div>
+              <div class="chat-header-status">Group chat</div>
+            </div>
+          </div>
+          <div class="chat-header-actions">
+            <i class="fas fa-phone" title="Voice Call"></i>
+            <i class="fas fa-video" title="Video Call"></i>
+          </div>
+        </div>
+        <div class="pull-to-refresh" id="pull-to-refresh">
+          <i class="fas fa-sync-alt"></i> Pull down to refresh
+        </div>
+        <div class="chat-messages" id="userChatMessages"></div>
+        <div class="chat-input-container">
+          <div class="chat-input">
+            <input id="userChatInput" type="text" placeholder="Type a message...">
+            <button id="userSendBtn" class="send-btn"><i class="fas fa-paper-plane"></i></button>
+          </div>
+        </div>
+      </div>
+      <div id="userChatState" class="muted" style="margin:10px 4px 0;"></div>
+    </div>
+
+    <!-- Friend -->
+    <div id="user-tab-friend" class="tab-content" style="display:none;">
+      <div class="page-content">
+        <h3>Friend Request</h3>
+        <div class="row">
+          <div class="left">
+            <i class="fa fa-user-shield"></i>
+            <div>
+              <div><b>Connect with Admin</b></div>
+              <div class="muted">Send request to join Admin Group Chat.</div>
+            </div>
+          </div>
+          <button id="sendRequestBtn">Add Friend</button>
+        </div>
+        <div id="requestStatus" class="muted"></div>
+      </div>
+    </div>
+
+    <!-- Exam (USER) -->
+    <div id="user-tab-exam" class="tab-content" style="display:none;">
+      <div class="page-content">
+        <h3>Exam</h3>
+
+        <div class="card" id="userExamChooser">
+          <div class="flex">
+            <select id="uCourse"></select>
+            <select id="uSubject"></select>
+          </div>
+          <button id="uLoadExamBtn">Load Exam</button>
+          <div id="uExamMeta" class="muted small"></div>
+        </div>
+
+        <div class="card" id="userInfoCard" style="display:none;">
+          <h4>Student Information</h4>
+          <input id="stName" placeholder="Student Name">
+          <input id="stFather" placeholder="Father's Name">
+          <input id="stDob" type="date" placeholder="Date of Birth">
+          <input id="stSymbol" placeholder="Symbol Number">
+          <div class="flex">
+            <input id="stPhoto" type="file" accept="image/*">
+            <img id="stPreview" class="passport" alt="photo preview">
+          </div>
+          <button id="uStartExamBtn" class="btn-ok">Start Exam</button>
+        </div>
+
+        <div class="card" id="userExamCard" style="display:none;">
+          <div class="flex" style="justify-content:space-between">
+            <div><b id="uexTitle"></b> • <span id="uexCount" class="muted small"></span></div>
+            <div class="timer">⏳ <span id="uTimer">00:00</span></div>
+          </div>
+          <div id="uQList"></div>
+          <div class="flex" style="justify-content:space-between">
+            <button id="uSubmitBtn" class="btn-ok">Submit</button>
+            <button id="uCancelBtn" class="btn-ghost">Cancel</button>
+          </div>
+        </div>
+
+        <div id="uResultWrap"></div>
+      </div>
+    </div>
+
+    <!-- Book -->
+    <div id="user-tab-book" class="tab-content" style="display:none;">
+      <div class="page-content">
+        <h3>Book</h3>
+        <div id="userBookList"></div>
+      </div>
+    </div>
+
+    <!-- Notice (USER) -->
+    <div id="user-tab-notice" class="tab-content" style="display:none;">
+      <div class="page-content">
+        <h3>Notice</h3>
+        <div id="userNoticeList"></div>
+      </div>
+    </div>
+
+    <!-- Help -->
+    <div id="user-tab-help" class="tab-content" style="display:none;">
+      <div class="help-page">
+        <h2>Help Center</h2>
+        <!-- Available Exams Section -->
+        <div class="exam-quick-access" id="userExamQuickAccess">
+          <h4>Available Exams</h4>
+          <div id="userExamQuickList"></div>
+        </div>
+        <div class="help-section">
+          <h3>Getting Started</h3>
+          <div class="help-item">
+            <h4>How to create an account?</h4>
+            <p>Click on "Create new account" on the login page and fill in your details.</p>
+          </div>
+          <div class="help-item">
+            <h4>How to join the group chat?</h4>
+            <p>Go to the Friend tab and send a request to the Admin. Once approved, you can chat.</p>
+          </div>
+        </div>
+        
+        <div class="help-section">
+          <h3>Exams</h3>
+          <div class="help-item">
+            <h4>How to take an exam?</h4>
+            <p>Go to the Exam tab, select course and subject, then click "Load Exam".</p>
+          </div>
+          <div class="help-item">
+            <h4>Can I retake an exam?</h4>
+            <p>Yes, you can retake exams unless the admin has restricted attempts.</p>
+          </div>
+        </div>
+        
+        <div class="help-section">
+          <h3>Profile</h3>
+          <div class="help-item">
+            <h4>How to change my profile picture?</h4>
+            <p>Go to Profile → Edit Profile → Change Photo. You can change your profile picture anytime.</p>
+          </div>
+          <div class="help-item">
+            <h4>Where can I see my exam results?</h4>
+            <p>Go to Profile → Exam Results to view all your previous exam scores.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  
+    <!-- Profile -->
+    <div id="user-tab-profile" class="tab-content" style="display:none;">
+      <!-- Main Profile View -->
+      <div id="user-profile-view" class="profile-page active">
+        <div class="profile-header">
+          <button class="back-btn" id="backFromProfile"><i class="fas fa-arrow-left"></i></button>
+          <div class="profile-header-title">My Profile</div>
+        </div>
+        <div class="profile-content">
+          <div class="profile-card">
+            <div class="profile-center">
+              <img id="userProfilePic" class="profile-pic" src="" alt="Profile Picture">
+              <div id="userNameText" style="font-weight:700;font-size:18px;margin-top:8px"></div>
+              <div id="userEmailText" class="muted"></div>
+            </div>
+          </div>
+          <div class="flex" style="flex-direction:column;gap:12px">
+            <div class="profile-sidebar">
+              <ul class="profile-menu">
+                <li id="openUserResults"><i class="fas fa-poll"></i> Exam Results</li>
+                <li id="editUserProfile"><i class="fas fa-user-edit"></i> Edit Profile</li>
+                <li id="openUserHelp"><i class="fas fa-question-circle"></i> Help</li>
+                <li id="logoutUser"><i class="fas fa-sign-out-alt"></i> Logout</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Results Page -->
+      <div id="user-results-page" class="profile-page">
+        <div class="profile-header">
+          <button class="back-btn" id="backFromResults"><i class="fas fa-arrow-left"></i></button>
+          <div class="profile-header-title">Exam Results</div>
+        </div>
+        <div class="profile-content">
+          <div class="results-container" id="userResultsList"></div>
+        </div>
+      </div>
+      
+      <!-- Edit Profile Page -->
+      <div id="user-edit-profile-page" class="profile-page">
+        <div class="profile-header">
+          <button class="back-btn" id="backFromEditProfile"><i class="fas fa-arrow-left"></i></button>
+          <div class="profile-header-title">Edit Profile</div>
+        </div>
+        <div class="profile-content">
+          <div class="profile-card">
+            <div class="profile-center">
+              <img id="userProfilePicEdit" class="profile-pic" src="" alt="Profile Picture">
+              <button class="btn-ghost" style="margin-top:8px" id="changePhotoBtn">Change Photo</button>
+            </div>
+            <div style="margin-top:16px">
+              <input type="text" id="editUserName" placeholder="Full Name">
+              <input type="email" id="editUserEmail" placeholder="Email">
+              <button id="saveUserProfile" class="btn-ok">Save Changes</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom nav (USER) -->
+    <div id="nav-user" class="nav">
+      <div class="tab active" data-tab="chat"><i class="fa fa-comments"></i>Chat</div>
+      <div class="tab" data-tab="friend"><i class="fa fa-user-plus"></i>Friend</div>
+      <div class="tab" data-tab="exam"><i class="fa fa-file-lines"></i>Exam</div>
+      <div class="tab" data-tab="book"><i class="fa fa-book"></i>Book</div>
+      <div class="tab" data-tab="notice"><i class="fa fa-bullhorn"></i>Notice</div>
+      <div class="tab" data-tab="profile"><i class="fa fa-user"></i>Profile</div>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div class="header" id="admin-header">
+    <div class="title">दर्पण पाठशाला</div>
+    <div class="hdr-actions">
+      <i class="fas fa-search" title="Search" id="admin-search-btn"></i>
+      <i class="fas fa-bell" title="Notifications" id="admin-notification-icon">
+        <span class="badge" id="admin-notification-badge">0</span>
+      </i>
+    </div>
+  </div>
+
+  <!-- Admin Search Container -->
+  <div class="search-container" id="admin-search-container">
+    <div class="search-input">
+      <i class="fas fa-search"></i>
+      <input type="text" id="admin-search-input" placeholder="Search messages, users, notices...">
+      <i class="fas fa-times" id="admin-search-close"></i>
+    </div>
+  </div>
+
+  <div id="page-admin" class="page">
+    <!-- Chat -->
+    <div id="admin-tab-chat" class="tab-content">
+      <div class="chat-container">
+        <div class="chat-header">
+          <button class="back-btn" id="backFromAdminChat"><i class="fas fa-arrow-left"></i>
+          </button>
+          <div class="chat-header-info">
+            <div class="chat-header-avatar" id="adminChatIcon">G</div>
+            <div>
+              <div class="chat-header-name" id="adminChatName">Admin Group</div>
+              <div class="chat-header-status">All accepted users</div>
+            </div>
+          </div>
+          <div class="chat-header-actions">
+            <i class="fas fa-phone" title="Voice Call"></i>
+            <i class="fas fa-video" title="Video Call"></i>
+          </div>
+        </div>
+        <div class="pull-to-refresh" id="admin-pull-to-refresh">
+          <i class="fas fa-sync-alt"></i> Pull down to refresh
+        </div>
+        <div class="chat-messages" id="adminChatMessages"></div>
+        <div class="chat-input-container">
+          <div class="chat-input">
+            <input id="adminChatInput" type="text" placeholder="Type a message...">
+            <button id="adminSendBtn" class="send-btn"><i class="fas fa-paper-plane"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- Requests -->
+    <div id="admin-tab-requests" class="tab-content" style="display:none;">
+      <div class="page-content">
+        <h3>Friend Requests</h3>
+        <div id="adminRequests"></div>
+      </div>
+    </div>
+
+    <!-- Exam (ADMIN) -->
+    <div id="admin-tab-exam" class="tab-content" style="display:none;">
+      <div class="page-content">
+        <h3>Create/Manage Exam</h3>
+        <div class="card">
+          <div class="flex">
+            <select id="aCourse"></select>
+            <select id="aSubject"></select>
+            <input id="aDuration" type="number" min="1" max="240" placeholder="Duration (min)">
+          </div>
+          <div class="toggle-container">
+            <label class="toggle-switch">
+              <input type="checkbox" id="examActiveToggle">
+              <span class="slider"></span>
+            </label>
+            <span class="toggle-label" id="examStatusLabel">Exam Status: Inactive</span>
+          </div>
+          <div class="row" style="display:block">
+            <textarea id="aQ" rows="2" placeholder="Question text"></textarea>
+            <div class="flex" style="flex-wrap:wrap">
+              <input id="aO1" placeholder="Option A">
+              <input id="aO2" placeholder="Option B">
+              <input id="aO3" placeholder="Option C">
+              <input id="aO4" placeholder="Option D">
+            </div>
+            <select id="aCorrect">
+              <option value="0">Correct: A</option>
+              <option value="1">Correct: B</option>
+              <option value="2">Correct: C</option>
+              <option value="3">Correct: D</option>
+            </select>
+            <div class="flex">
+              <button id="addQBtn">Add Question</button>
+              <button id="saveExamBtn" class="btn-ok">Save Exam</button>
+              <button id="clearQBtn" class="btn-ghost">Clear</button>
+              <button id="deleteExamBtn" class="btn-danger">Delete</button>
+            </div>
+            <div class="muted small">Tip: You can add up to 200+ questions (one by one).</div>
+            <div class="muted small" id="userCountDisplay">Total Users: Loading...</div>
+          </div>
+        </div>
+        <div class="card">
+          <b>Questions (<span id="aCount">0</span>)</b>
+          <div id="aQList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notice (ADMIN) -->
+    <div id="admin-tab-notice" class="tab-content" style="display:none;">
+      <div class="page-content">
+        <h3>Post Notice</h3>
+        <div class="card">
+          <textarea id="noticeText" rows="3" placeholder="Type notice message..."></textarea>
+          <div class="flex">
+            <input id="noticeImage" type="file" accept="image/*">
+            <img id="noticePreview" class="passport" alt="preview">
+          </div>
+          <div class="flex" style="justify-content:space-between">
+            <button id="sendNoticeBtn" class="btn-ok">Send Notice</button>
+            <button id="clearNoticeBtn" class="btn-ghost">Clear</button>
+          </div>
+          <div class="muted small">Photo optional. Notice will appear for all users.</div>
+        </div>
+        <div class="card">
+          <b>All Notices</b>
+          <div id="adminNoticeList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Book -->
+    <div id="admin-tab-book" class="tab-content" style="display:none;">
+      <div class="page-content">
+        <h3>Book Management</h3>
+        <!-- Improved book upload form -->
+        <div class="book-upload-form">
+          <h4>Upload PDF Book</h4>
+          <input type="text" id="bookTitle" placeholder="Book Title *">
+          <input type="text" id="bookAuthor" placeholder="Author *">
+          <input type="text" id="bookCourse" placeholder="Course (Optional)">
+          <input type="file" id="bookFile" accept=".pdf">
+          <button id="uploadBookBtn" class="btn-ok">Upload Book</button>
+          <div class="muted small">* Required fields</div>
+        </div>
+        <div class="card">
+          <h4>All Books</h4>
+          <div id="adminBookList"></div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Help -->
+    <div id="admin-tab-help" class="tab-content" style="display:none;">
+      <div class="help-page">
+        <h2>Admin Help Center</h2>
+        <!-- Exam Management Section -->
+        <div class="exam-quick-access" id="adminExamManagement">
+          <h4>Exam Management</h4>
+          <div id="adminExamList"></div>
+        </div>
+        <div class="help-section">
+          <h3>User Management</h3>
+          <div class="help-item">
+            <h4>How to approve users?</h4>
+            <p>Go to Requests tab to see pending requests. Click "Accept" to add users to the group.</p>
+          </div>
+          <div class="help-item">
+            <h4>How to remove users?</h4>
+            <p>Currently, you need to manually remove them from the Firebase database.</p>
+          </div>
+          <div class="help-item">
+            <h4>User Statistics</h4>
+            <p id="adminUserStats">Total Users: Loading...</p>
+          </div>
+        </div>
+        
+        <div class="help-section">
+          <h3>Exam Management</h3>
+          <div class="help-item">
+            <h4>How to create an exam?</h4>
+            <p>Go to Exam tab, select course/subject, add questions, and click "Save Exam".</p>
+          </div>
+          <div class="help-item">
+            <h4>How to activate/deactivate exams?</h4>
+            <p>Use the toggle switch in the Exam tab to control exam availability.</p>
+          </div>
+        </div>
+        
+        <div class="help-section">
+          <h3>Notices</h3>
+          <div class="help-item">
+            <h4>How to post a notice?</h4>
+            <p>Go to Notice tab, type your message, optionally add an image, and click "Send Notice".</p>
+          </div>
+          <div class="help-item">
+            <h4>How to delete a notice?</h4>
+            <p>Each notice has a delete button (trash icon) that only admins can see.</p>
+          </div>
+        </div>
+        
+        <!-- Book Management Help Section -->
+        <div class="help-section">
+          <h3>Book Management</h3>
+          <div class="help-item">
+            <h4>How to upload a book?</h4>
+            <p>Go to Book tab, fill in the book details, select a PDF file, and click "Upload Book".</p>
+          </div>
+          <div class="help-item">
+            <h4>What file format is supported?</h4>
+            <p>Currently, only PDF files are supported for book uploads.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile -->
+    <div id="admin-tab-profile" class="tab-content" style="display:none;">
+      <!-- Main Profile View -->
+      <div id="admin-profile-view" class="profile-page active">
+        <div class="profile-header">
+          <button class="back-btn" id="backFromAdminProfile"><i class="fas fa-arrow-left"></i></button>
+          <div class="profile-header-title">Admin Profile</div>
+        </div>
+        <div class="profile-content">
+          <div class="profile-card">
+            <div class="profile-center">
+              <img id="adminProfilePic" class="profile-pic" src="" alt="Profile Picture">
+              <div id="adminNameText" style="font-weight:700;font-size:18px;margin-top:8px"></div>
+              <div id="adminEmailText" class="muted"></div>
+            </div>
+          </div>
+          
+          <div class="flex" style="flex-direction:column;gap:12px">
+            <div class="profile-sidebar">
+              <ul class="profile-menu">
+                <li id="loadAllResults"><i class="fas fa-poll"></i> Student Results</li>
+                <li id="editAdminProfile"><i class="fas fa-user-edit"></i> Edit Profile</li>
+                <li id="openAdminHelp"><i class="fas fa-question-circle"></i> Help</li>
+                <li id="logoutAdmin"><i class="fas fa-sign-out-alt"></i> Logout</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Results Page -->
+      <div id="admin-results-page" class="profile-page">
+        <div class="profile-header">
+          <button class="back-btn" id="backFromAdminResults"><i class="fas fa-arrow-left"></i></button>
+          <div class="profile-header-title">Student Results</div>
+        </div>
+        <div class="profile-content">
+          <div class="results-container" id="adminResultsList"></div>
+        </div>
+      </div>
+      
+      <!-- Edit Profile Page -->
+      <div id="admin-edit-profile-page" class="profile-page">
+        <div class="profile-header">
+          <button class="back-btn" id="backFromEditAdminProfile"><i class="fas fa-arrow-left"></i></button>
+          <div class="profile-header-title">Edit Profile</div>
+        </div>
+        <div class="profile-content">
+          <div class="profile-card">
+            <div class="profile-center">
+              <img id="adminProfilePicEdit" class="profile-pic" src="" alt="Profile Picture">
+              <button class="btn-ghost" style="margin-top:8px" id="changeAdminPhotoBtn">Change Photo</button>
+            </div>
+            <div style="margin-top:16px">
+              <input type="text" id="editAdminName" placeholder="Full Name">
+              <input type="email" id="editAdminEmail" placeholder="Email">
+              <button id="saveAdminProfile" class="btn-ok">Save Changes</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+ 
+    <!-- Bottom nav (ADMIN) -->
+    <div id="nav-admin" class="nav">
+      <div class="tab active" data-tab="chat"><i class="fa fa-comments"></i>Chat</div>
+      <div class="tab" data-tab="requests"><i class="fa fa-user-plus"></i>Requests</div>
+      <div class="tab" data-tab="exam"><i class="fa fa-file-lines"></i>Exam</div>
+      <div class="tab" data-tab="notice"><i class="fa fa-bullhorn"></i>Notice</div>
+      <div class="tab" data-tab="book"><i class="fa fa-book"></i>Book</div>
+      <div class="tab" data-tab="profile"><i class="fa fa-user"></i>Profile</div>
+    </div>
+  </div>
+
+  <!-- Photo Selector Modal -->
+  <div id="photoSelector" class="photo-selector">
+    <div class="photo-selector-content">
+      <div class="photo-selector-title">Select Profile Photo</div>
+      <div class="photo-selector-options" id="photoOptions">
+        <!-- Options will be added dynamically -->
+      </div>
+      <div class="photo-selector-actions">
+        <button id="cancelPhotoSelect" class="btn-ghost">Cancel</button>
+        <button id="confirmPhotoSelect" class="btn-ok">Select</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDF Viewer Modal -->
+  <div id="pdfViewer" class="pdf-viewer">
+    <div class="pdf-container">
+      <div class="pdf-toolbar">
+        <span id="pdfTitle">PDF Viewer</span>
+        <button id="closePdf" class="pdf-close">Close</button>
+      </div>
+      <iframe id="pdfFrame" width="100%" height="100%" style="border:none;"></iframe>
+    </div>
+  </div>
+
+  <!-- Image Viewer Modal -->
+  <div id="imageViewer" class="image-viewer">
+    <button id="closeImageViewer" class="image-viewer-close">
+      <i class="fas fa-times"></i>
+    </button>
+    <img id="fullscreenImage" src="" alt="Fullscreen image">
+  </div>
+
+  <!-- Notification Toast -->
+  <div id="notificationToast" class="notification-toast" style="display: none;">
+    <i class="fas fa-bell notification-icon"></i>
+    <span id="notificationMessage"></span>
+  </div>
+
+  <!-- Context Menu -->
+  <div class="context-menu" id="contextMenu">
+    <div class="context-menu-item" data-action="react">
+      <i class="fas fa-smile"></i> React
+    </div>
+    <div class="context-menu-item" data-action="reply">
+      <i class="fas fa-reply"></i> Reply
+    </div>
+    <div class="context-menu-item" data-action="copy">
+      <i class="fas fa-copy"></i> Copy
+    </div>
+    <div class="context-menu-item" data-action="delete" id="deleteMessageOption">
+      <i class="fas fa-trash"></i> Delete
+    </div>
+  </div>
+
+  <!-- Reaction Picker -->
+  <div class="reaction-picker" id="reactionPicker">
+    <span title="Like">👍</span>
+    <span title="Love">❤️</span>
+    <span title="Laugh">😂</span>
+    <span title="Wow">😮</span>
+    <span title="Sad">😢</span>
+    <span title="Angry">😠</span>
+  </div>
+
+  <!-- Search Results Container -->
+  <div id="search-results-container" class="search-results" style="display: none;">
+    <h3 id="search-results-title">Search Results</h3>
+    <div id="search-results-list"></div>
+  </div>
+
+</div>
+    
+<!-- Firebase (v11 modules) -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+  import { getDatabase, ref, get, set, onValue, push, remove, update } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+  import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-storage.js";
+
+  // Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyDB4hSVSwxe7rkgduu9HzYAFQpxfQ0DR0I",
+  authDomain: "darpan-235a8.firebaseapp.com",
+  projectId: "darpan-235a8",
+  storageBucket: "darpan-235a8.firebasestorage.app",
+  messagingSenderId: "270558937002",
+  appId: "1:270558937002:web:062f0feac5987040a275d3",
+  measurementId: "G-W4EDNGRY1W"
+};
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getDatabase(app);
+  const storage = getStorage(app);
+
+  /* ===== UTIL ===== */
+  const $ = id => document.getElementById(id);
+  const showPage = id => { 
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); 
+    $(id).classList.add('active'); 
+    
+    // Show/hide appropriate headers
+    if (id === 'page-login') {
+      $('user-header').style.display = 'none';
+      $('admin-header').style.display = 'none';
+    } else if (id === 'page-user') {
+      $('user-header').style.display = 'flex';
+      $('admin-header').style.display = 'none';
+    } else if (id === 'page-admin') {
+      $('user-header').style.display = 'none';
+      $('admin-header').style.display = 'flex';
+    }
+  }
+  
+  function setActiveTab(scope, tab){
+    document.querySelectorAll(`#page-${scope} .tab-content`).forEach(t=>t.style.display='none');
+    document.querySelectorAll(`#nav-${scope} .tab`).forEach(t=>t.classList.remove('active'));
+    $(`${scope}-tab-${tab}`).style.display='block';
+    document.querySelector(`#nav-${scope} .tab[data-tab="${tab}"]`).classList.add('active');
+    
+    // Toggle fullscreen chat mode
+    const app = document.querySelector('.app');
+    if (tab === 'chat') {
+      app.classList.add('chat-fullscreen');
+    } else {
+      app.classList.remove('chat-fullscreen');
+    }
+  }
+  
+  const GROUP_ID = "adminGroup";
+  const COURSES = {
+    "Basic": ["Basics","WinWord","Excel","PowerPoint"],
+    "Diploma": ["Photoshop","PageMaker","Access","Tally","HTML"],
+    "All": ["Basics","WinWord","Excel","PowerPoint","Photoshop","PageMaker","Access","Tally","HTML"]
+  };
+  const gradeFromPct = p => p>=90?'A+':p>=80?'A':p>=70?'B+':p>=60?'B':p>=50?'C':p>=40?'D':'F';
+  const gpaFromPct = p => p>=90?4.0:p>=80?3.6:p>=70?3.2:p>=60?2.8:p>=50?2.4:p>=40?2.0:0.0;
+  const initialFrom = n => (n||'?').trim().charAt(0).toUpperCase();
+  const timeMini = ts => new Date(ts||Date.now()).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  let currentUser=null, role="user", name="", email="", adminUid=null, lastPhotoChange=0;
+  let notificationSound = new Audio("data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbVtfdJivrJBhNjVgodDbq2EcBStztvLJjFQNAB1Ql9L/4K5QHAAKLGiv6/LJm2EcAQASTIHU/+CuUBwACixor+vyyZthHAEAFUyB1P/grlAcAAosaK/r8smbYRwBABVMgdT/4K5QHAAKLGiv6/LJm2EcAQAVTIHU/+CuUBwACixor+vyyZthHAEAFUyB1P/grlAcAAosaK/r8smbYRwBABVMgdT/4K5QHAAKLGiv6/LJm2EcAQAVTIHU/+CuUBwACixor+vyyZthHAEAFUyB1P/grlAcAAosaK/r8smbYRwBABVMgdT/4K5QHAAKLGiv6/LJm2EcAQAVTIHU/+CuUBwACixor+vyy极");
+  
+  // Play notification sound
+  function playNotificationSound() {
+    try {
+      notificationSound.currentTime = 0;
+      notificationSound.play();
+    } catch (e) {
+      console.log("Could not play notification sound", e);
+    }
+  }
+  
+  // Show notification toast
+  function showNotification(message) {
+    const toast = $('#notificationToast');
+    $('#notificationMessage').text(message);
+    toast.style.display = 'flex';
+    
+    // Play sound
+    playNotificationSound();
+    
+    // Request browser notification if supported
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification('Darpan Book', { body: message, icon: 'https://example.com/icon.png' });
+    } else if ('Notification' in window && Notification.permission !== 'denied') {
+      Notification.requestPermission().then(permission => {
+        if (permission === 'granted') {
+          new Notification('Darpan Book', { body: message });
+        }
+      });
+    }
+    
+    // Show in mobile notification bar
+    $('#mobile-notification-content').text(message);
+    $('#mobile-notification-bar').style.display = 'flex';
+    
+    // Auto hide after 5 seconds
+    setTimeout(() => {
+      toast.style.display = 'none';
+      $('#mobile-notification-bar').style.display = 'none';
+    }, 5000);
+  }
+  
+  // Request notification permission
+  function requestNotificationPermission() {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+  }
+
+  /* ===== LOGIN / REGISTER ===== */
+  $('toRegister').onclick = ()=>{ $('loginCard').style.display='none'; $('registerCard').style.display='block'; $('error').style.display='none'; }
+  $('toLogin').onclick    = ()=>{ $('registerCard').style.display='none'; $('loginCard').style.display='block'; $('error').style.display='none'; }
+  $('loginBtn').onclick = async ()=>{
+    const em=$('loginEmail').value.trim(), pw=$('loginPassword').value.trim();
+    if(!em||!pw){ showErr("Please enter email & password."); return; }
+    try{ await signInWithEmailAndPassword(auth, em, pw); }catch(e){ showErr(cleanFirebaseError(e.message)); }
+  };
+  $('registerBtn').onclick = async ()=>{
+    const nm=$('regName').value.trim(), em=$('regEmail').value.trim(), pw=$('regPassword').value.trim();
+    if(!nm||!em||!pw){ alert("Please fill all fields"); return; }
+    try{
+      const cred = await createUserWithEmailAndPassword(auth, em, pw);
+      await set(ref(db, `users/${cred.user.uid}`), { 
+        name:nm, 
+        email:em, 
+        role:"user",
+        photoUrl: `https://ui-avatars.com/api/?name=${initialFrom(nm)}&background=random&color=fff&size=120`,
+        lastPhotoChange: 0
+      });
+      alert("Account created! Please log in."); $('toLogin').click();
+    }catch(e){ alert(cleanFirebaseError(e.message)); }
+  };
+  $('logoutUser').onclick = () => {
+    signOut(auth).then(() => {
+      showPage('page-login');
+    });
+  };
+  $('logoutAdmin').onclick = () => {
+    signOut(auth).then(() => {
+      showPage('page-login');
+    });
+  };
+
+  onAuthStateChanged(auth, async (u)=>{
+    if(!u){ 
+      showPage('page-login'); 
+      return; 
+    }
+    currentUser = u;
+    const usRef = ref(db, `users/${u.uid}`);
+    let snap = await get(usRef);
+    if(!snap.exists()){
+      await set(usRef, { 
+        name: u.email?.split('@')[0]||'User', 
+        email: u.email||'', 
+        role:'user',
+        photoUrl: `https://ui-avatars.com/api/?name=${initialFrom(u.email?.split('@')[0]||'U')}&background=random&color=fff&size=120`,
+        lastPhotoChange: 0
+      });
+      snap = await get(usRef);
+    }
+    const data = snap.val();
+    role = (data.role||'user').toString().trim().toLowerCase();
+    name = data.name || '';
+    email = data.email || u.email || '';
+    lastPhotoChange = data.lastPhotoChange || 0;
+
+    // find admin uid (first found)
+    adminUid = null;
+    const allUsers = await get(ref(db,'users'));
+    if (allUsers.exists()){
+      allUsers.forEach(ch=>{
+        const r = (ch.val().role||'').toString().trim().toLowerCase();
+        if(r==='admin' && !adminUid) adminUid = ch.key;
+      });
+    }
+    if(role==='admin') adminUid = u.uid;
+
+    if(role==='admin'){ 
+      loadAdmin(data.photoUrl); 
+      showPage('page-admin'); 
+      setActiveTab('admin','chat'); 
+    }
+    else { 
+      loadUser(data.photoUrl);  
+      showPage('page-user');  
+      setActiveTab('user','chat'); 
+    }
+    
+    // Request notification permission
+    requestNotificationPermission();
+  });
+
+  function showErr(msg){ const el=$('error'); el.innerText=msg; el.style.display='block'; }
+  function cleanFirebaseError(m){ return m.replace('Firebase: ','').replace('(auth/','('); }
+
+  /* ======== USER PANEL ======== */
+  let userChatBound=false, adminChatBound=false;
+  let currentSelectedMessage = null;
+
+  function loadUser(photoUrl){
+    // profile
+    $('userNameText').innerText = name;
+    $('userEmailText').innerText = email;
+    $('userProfilePic').src = photoUrl;
+    $('userProfilePicEdit').src = photoUrl;
+    $('userChatIcon').innerText = initialFrom(name);
+    $('userChatName').innerText = name;
+    
+    // profile navigation
+    $('backFromProfile').onclick = ()=> setActiveTab('user', 'profile');
+    $('backFromResults').onclick = ()=> {
+      $('user-profile-view').classList.add('active');
+      $('user-results-page').classList.remove('active');
+    };
+    $('backFromEditProfile').onclick = ()=> {
+      $('user-profile-view').classList.remove('active');
+      $('user-edit-profile-page').classList.remove('active');
+    };
+    $('backFromChat').onclick = ()=> setActiveTab('user', 'profile');
+    
+    // edit profile
+    $('editUserProfile').onclick = ()=>{
+      $('user-profile-view').classList.remove('active');
+      $('user-edit-profile-page').classList.add('active');
+      $('editUserName').value = name;
+      $('editUserEmail').value = email;
+    };
+    
+    // results
+    $('openUserResults').onclick = async ()=>{
+      $('user-profile-view').classList.remove('active');
+      $('user-results-page').classList.add('active');
+      const s = await get(ref(db, `results/${auth.currentUser.uid}`));
+      renderResultsList('userResultsList', s, true);
+    };
+    
+    // help
+    $('openUserHelp').onclick = ()=> {
+      setActiveTab('user', 'help');
+    };
+
+    // bottom nav
+    document.querySelectorAll('#nav-user .tab').forEach(t=> t.onclick = ()=> setActiveTab('user', t.dataset.tab));
+
+    // friend request
+    $('sendRequestBtn').onclick = sendFriendRequestToAdmin;
+
+    // group membership watch
+    const memberRef = ref(db, `groups/${GROUP_ID}/members/${auth.currentUser.uid}`);
+    onValue(memberRef, (s)=>{
+      if(s.exists()){
+        $('userChatState').innerText = 'You are in Admin Group. Start chatting!';
+        bindGroupChat('user');
+      }else{
+        $('userChatState').innerText = 'Not in group. Use Friend tab to send request.';
+        $('userChatMessages').innerHTML = '';
+      }
+    });
+    $('userSendBtn').onclick = ()=> sendGroupMessage(name);
+
+    // EXAM chooser fill
+    fillCourseSubject('uCourse','uSubject');
+    $('uLoadExamBtn').onclick = loadExamForUser;
+    $('stPhoto').addEventListener('change', e=>{
+      const f=e.target.files?.[0]; if(!f) return;
+      const url = URL.createObjectURL(f); $('stPreview').src=url;
+    });
+
+    // Notices (user view)
+    onValue(ref(db,'notices'), (snap)=>{
+      renderNotices('userNoticeList', snap);
+    });
+    
+    // Books (user view)
+    onValue(ref(db,'books'), (snap)=>{
+      renderBooks('userBookList', snap);
+    });
+
+    // Load available exams in profile
+    loadAvailableExamsForUser();
+
+    // Photo selector - REMOVED 6-MONTH RESTRICTION
+    $('changePhotoBtn').onclick = showPhotoSelectorWithGallery;
+    $('cancelPhotoSelect').onclick = ()=> $('photoSelector').classList.remove('active');
+    $('confirmPhotoSelect').onclick = ()=> confirmPhotoSelection();
+    
+    // Search functionality
+    $('user-search-btn').onclick = () => {
+      $('user-search-container').style.display = 'block';
+      $('user-search-input').focus();
+      document.querySelector('.app').classList.add('search-mode');
+    };
+    
+    $('user-search-close').onclick = () => {
+      $('user-search-container').style.display = 'none';
+      $('user-search-input').value = '';
+      document.querySelector('.app').classList.remove('search-mode');
+      $('#search-results-container').style.display = 'none';
+      
+      // Reset to current tab view
+      const activeTab = document.querySelector('#nav-user .tab.active').getAttribute('data-tab');
+      $(`user-tab-${activeTab}`).style.display = 'block';
+    };
+    
+    $('user-search-input').addEventListener('input', (e) => {
+      performGlobalSearch(e.target.value, 'user');
+    });
+    
+    // Mobile notification close
+    $('mobile-notification-close').onclick = () => {
+      $('#mobile-notification-bar').style.display = 'none';
+    };
+    
+    // Pull to refresh
+    initPullToRefresh('user');
+    
+    // Listen for notifications
+    listenForNotifications();
+  }
+
+  function showPhotoSelectorWithGallery() {
+    $('photoOptions').innerHTML = '';
+    
+    // Add device gallery option
+    const galleryOption = document.createElement('div');
+    galleryOption.className = 'photo-selector-option';
+    galleryOption.innerHTML = '<i class="fas fa-images" style="font-size:40px;margin:20px 0"></i><div>Choose from Gallery</div>';
+    galleryOption.onclick = function() {
+      $('photoSelector').classList.remove('active');
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.onchange = e => {
+        const file = e.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = function(event) {
+            $('userProfilePicEdit').src = event.target.result;
+            confirmPhotoSelection(event.target.result);
+          };
+          reader.readAsDataURL(file);
+        }
+      };
+      input.click();
+    };
+    $('photoOptions').appendChild(galleryOption);
+    
+    // Sample photos
+    const samplePhotos = [
+      'https://randomuser.me/api/portraits/men/1.jpg',
+      'https://randomuser.me/api/portraits/women/1.jpg',
+      'https://randomuser.me/api/portraits/men/2.jpg',
+      'https://randomuser.me/api/portraits/women/2.jpg',
+      'https://randomuser.me/api/portraits/men/3.jpg',
+      'https://randomuser.me/api/portraits/women/3.jpg'
+    ];
+    
+    samplePhotos.forEach((photo, index) => {
+      const img = document.createElement('img');
+      img.src = photo;
+      img.className = 'photo-selector-option';
+      img.dataset.url = photo;
+      img.onclick = function() {
+        document.querySelectorAll('.photo-selector-option').forEach(opt => 
+          opt.classList.remove('selected'));
+        this.classList.add('selected');
+      };
+      $('photoOptions').appendChild(img);
+    });
+    
+    $('photoSelector').classList.add('active');
+  }
+  
+  async function confirmPhotoSelection(photoUrl) {
+    if (!photoUrl) {
+      const selected = document.querySelector('.photo-selector-option.selected');
+      if (!selected) {
+        alert('Please select a photo');
+        return;
+      }
+      photoUrl = selected.dataset.url;
+    }
+    
+    $('userProfilePicEdit').src = photoUrl;
+    $('photoSelector').classList.remove('active');
+    
+    // Save to database
+    await set(ref(db, `users/${currentUser.uid}/photoUrl`), photoUrl);
+    await set(ref(db, `users/${currentUser.uid}/lastPhotoChange`), Date.now());
+    
+    // Update in UI
+    $('userProfilePic').src = photoUrl;
+    $('userChatIcon').innerText = initialFrom(name);
+    lastPhotoChange = Date.now();
+  }
+
+  async function sendFriendRequestToAdmin(){
+    if(!adminUid){ alert("Admin not found. Set one user role to 'admin' in DB."); return; }
+    const reqRef = ref(db, `friendRequests/${adminUid}/${auth.currentUser.uid}`);
+    const ss = await get(reqRef);
+    if(ss.exists()){ $('requestStatus').innerText='Request already sent.'; return; }
+    await set(reqRef, { from: auth.currentUser.uid, name, email, status:'pending', ts: Date.now() });
+    $('requestStatus').innerText='Request sent. Wait for admin approval.';
+    alert('Request sent to Admin.');
+  }
+
+  /* ======== ADMIN PANEL ======== */
+  function loadAdmin(photoUrl){
+    $('adminNameText').innerText = name;
+    $('adminEmailText').innerText = email;
+    $('adminProfilePic').src = photoUrl;
+    $('adminProfilePicEdit').src = photoUrl;
+    $('adminChatIcon').innerText = initialFrom(name);
+    $('adminChatName').innerText = name;
+    
+    // profile navigation
+    $('backFromAdminProfile').onclick = ()=> setActiveTab('admin', 'profile');
+    $('backFromAdminResults').onclick = ()=> {
+      $('admin-profile-view').classList.add('active');
+      $('admin-results-page').classList.remove('active');
+    };
+    $('backFromEditAdminProfile').onclick = ()=> {
+      $('admin-profile-view').classList.remove('active');
+      $('admin-edit-profile-page').classList.remove('active');
+    };
+    $('backFromAdminChat').onclick = ()=> setActiveTab('admin', 'profile');
+    
+    // edit profile
+    $('editAdminProfile').onclick = ()=>{
+      $('admin-profile-view').classList.remove('active');
+      $('admin-edit-profile-page').classList.add('active');
+      $('editAdminName').value = name;
+      $('editAdminEmail').value = email;
+    };
+    
+    // results
+    $('loadAllResults').onclick = async ()=>{
+      $('admin-profile-view').classList.remove('active');
+      $('admin-results-page').classList.add('active');
+      const all = await get(ref(db,'results'));
+      renderAllResultsForAdmin(all);
+    };
+    
+    // help
+    $('openAdminHelp').onclick = ()=> {
+      setActiveTab('admin', 'help');
+    };
+
+    // Ensure admin is in the group
+    set(ref(db, `groups/${GROUP_ID}/members/${auth.currentUser.uid}`), true);
+    document.querySelectorAll('#nav-admin .tab').forEach(t=> t.onclick = ()=> setActiveTab('admin', t.dataset.tab));
+    $('user-notification-icon').onclick = ()=> setActiveTab('user','notice');
+    $('admin-notification-icon').onclick = ()=> setActiveTab('admin','requests');
+
+    // Requests
+    const myReqs = ref(db, `friendRequests/${auth.currentUser.uid}`);
+    onValue(myReqs, (snap)=>{
+      const list = $('adminRequests'); list.innerHTML='';
+      let count = 0;
+      snap.forEach(ch=>{
+        const r = ch.val();
+        if((r.status||'pending')==='pending'){ count++;
+          const item = document.createElement('div');
+          item.className='row';
+          item.innerHTML = `
+            <div class="left">
+              <div class="avatar">${initialFrom(r.name||'U')}</div>
+              <div>
+                <div><b>${r.name||ch.key}</b></div>
+                <div class="small muted">${r.email||''}</div>
+              </div>
+            </div>
+            <div>
+              <button class="acceptBtn" data-uid="${ch.key}">Accept</button>
+            </div>`;
+          list.appendChild(item);
+        }
+      });
+      const badge=$('admin-notification-badge');
+      if(count>0){ badge.style.display='inline-block'; badge.innerText=count; } else { badge.style.display='none'; }
+      document.querySelectorAll('.acceptBtn').forEach(btn=>{
+        btn.onclick = async ()=>{
+          const uid = btn.getAttribute('data-uid');
+          await set(ref(db, `groups/${GROUP_ID}/members/${uid}`), true);
+          await remove(ref(db, `friendRequests/${auth.currentUser.uid}/${uid}`));
+          alert('Accepted. User added to group.');
+        };
+      });
+    });
+
+    // Group chat
+    bindGroupChat('admin');
+    $('adminSendBtn').onclick = ()=> sendGroupMessage(name);
+
+    // Exam builder
+    fillCourseSubject('aCourse','aSubject');
+    $('addQBtn').onclick = addQuestionAdmin;
+    $('saveExamBtn').onclick = saveExamAdmin;
+    $('clearQBtn').onclick = ()=>{
+      aQuestions.length=0; renderAdminQList();
+    };
+    $('deleteExamBtn').onclick = deleteExamAdmin;
+    $('examActiveToggle').onchange = toggleExamStatus;
+
+    // Load exam management in profile
+    loadExamManagementForAdmin();
+
+    // Notice composer
+    $('noticeImage').addEventListener('change', e=>{
+      const f=e.target.files?.[0]; if(!f){ $('noticePreview').src=''; return; }
+      const url = URL.createObjectURL(f); $('noticePreview').src=url;
+    });
+    $('clearNoticeBtn').onclick = ()=>{
+      $('noticeText').value=''; $('noticeImage').value=''; $('noticePreview').src='';
+    };
+    $('sendNoticeBtn').onclick = sendNotice;
+
+    // Admin notices list
+    onValue(ref(db,'notices'), (snap)=>{
+      renderNotices('adminNoticeList', snap, true);
+    });
+    
+    // Book upload
+    $('uploadBookBtn').onclick = uploadBook;
+    onValue(ref(db,'books'), (snap)=>{
+      renderBooks('adminBookList', snap, true);
+    });
+
+    // Photo selector - REMOVED 6-MONTH RESTRICTION
+    $('changeAdminPhotoBtn').onclick = showPhotoSelectorWithGallery;
+    
+    // Search functionality
+    $('admin-search-btn').onclick = () => {
+      $('admin-search-container').style.display = 'block';
+      $('admin-search-input').focus();
+      document.querySelector('.app').classList.add('search-mode');
+    };
+    
+    $('admin-search-close').onclick = () => {
+      $('admin-search-container').style.display = 'none';
+      $('admin-search-input').value = '';
+      document.querySelector('.app').classList.remove('search-mode');
+      $('#search-results-container').style.display = 'none';
+      
+      // Reset to current tab view
+      const activeTab = document.querySelector('#nav-admin .tab.active').getAttribute('data-tab');
+      $(`admin-tab-${activeTab}`).style.display = 'block';
+    };
+    
+    $('admin-search-input').addEventListener('input', (e) => {
+      performGlobalSearch(e.target.value, 'admin');
+    });
+    
+    // Pull to refresh
+    initPullToRefresh('admin');
+    
+    // Listen for notifications
+    listenForNotifications();
+    
+    // Load user count for admin
+    loadUserCountForAdmin();
+  }
+
+  /* ======== GROUP CHAT ======== */
+  function bindGroupChat(scope){
+    if(scope==='user' && userChatBound) return;
+    if(scope==='admin' && adminChatBound) return;
+
+    const listEl = (scope==='admin') ? $('adminChatMessages') : $('userChatMessages');
+    listEl.innerHTML = '';
+    onValue(ref(db, `groups/${GROUP_ID}/messages`), (snap)=>{
+      listEl.innerHTML='';
+      snap.forEach(ch=>{
+        const m = ch.val();
+        const isMine = (m.uid === auth.currentUser.uid);
+        const row = document.createElement('div');
+        row.className = `msg-row ${isMine?'mine':'theirs'}`;
+        row.dataset.messageId = ch.key;
+        
+        const avatar = document.createElement('div');
+        avatar.className = 'mini-avatar'; 
+        avatar.innerText = initialFrom(m.name||'U');
+        
+        const bubble = document.createElement('div');
+        bubble.className = 'msg-bubble';
+        
+        // Message content
+        const messageContent = document.createElement('div');
+        messageContent.innerHTML = m.text || '';
+        
+        // Message metadata
+        const meta = document.createElement('div');
+        meta.className = 'msg-meta';
+        meta.innerHTML = `${m.name||'User'} · ${timeMini(m.ts)}`;
+        
+        // Message actions
+        const actions = document.createElement('div');
+        actions.className = 'msg-actions';
+        
+        // Reaction button
+        const reactBtn = document.createElement('button');
+        reactBtn.className = 'reaction-btn';
+        reactBtn.innerHTML = '<i class="fas fa-smile"></i>';
+        reactBtn.onclick = (e) => {
+          e.stopPropagation();
+          showReactionPicker(e, ch.key);
+        };
+        
+        // Options button (only for own messages)
+        if (isMine) {
+          const optionsBtn = document.createElement('button');
+          optionsBtn.className = 'msg-option-btn';
+          optionsBtn.innerHTML = '<i class="fas fa-ellipsis-h"></i>';
+          optionsBtn.onclick = (e) => {
+            e.stopPropagation();
+            showMessageOptions(e, ch.key, m);
+          };
+          actions.appendChild(optionsBtn);
+        }
+        
+        actions.appendChild(reactBtn);
+        
+        // Reactions display
+        const reactionsContainer = document.createElement('div');
+        reactionsContainer.className = 'msg-reactions';
+        if (m.reactions) {
+          Object.entries(m.reactions).forEach(([reaction, users]) => {
+            if (users && Object.keys(users).length > 0) {
+              const reactionEl = document.createElement('div');
+              reactionEl.className = 'reaction';
+              reactionEl.innerHTML = `${reaction} <span class="reaction-count">${Object.keys(users).length}</span>`;
+              reactionsContainer.appendChild(reactionEl);
+            }
+          });
+        }
+        
+        bubble.appendChild(messageContent);
+        bubble.appendChild(meta);
+        bubble.appendChild(actions);
+        bubble.appendChild(reactionsContainer);
+        
+        if(isMine){ 
+          row.appendChild(bubble); 
+        } else { 
+          row.appendChild(avatar); 
+          row.appendChild(bubble); 
+        }
+        
+        // Add context menu
+        row.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          showContextMenu(e, ch.key, m, isMine);
+        });
+        
+        listEl.appendChild(row);
+      });
+      listEl.scrollTop = listEl.scrollHeight;
+    });
+
+    if(scope==='user') userChatBound=true; else adminChatBound=true;
+  }
+
+  async function sendGroupMessage(senderName){
+    const isAdmin = (role==='admin');
+    const input = isAdmin ? $('adminChatInput') : $('userChatInput');
+    const text = input.value.trim();
+    if(!text) return;
+    await push(ref(db, `groups/${GROUP_ID}/messages`), {
+      uid: auth.currentUser.uid, name: senderName||'User', text, ts: Date.now()
+    });
+    input.value='';
+  }
+
+  function showReactionPicker(event, messageId) {
+    const picker = $('#reactionPicker');
+    picker.style.display = 'block';
+    picker.style.left = `${event.clientX}px`;
+    picker.style.top = `${event.clientY}px`;
+    
+    // Add event listeners to reactions
+    const reactions = picker.querySelectorAll('span');
+    reactions.forEach(reaction => {
+      reaction.onclick = async () => {
+        await addReaction(messageId, reaction.textContent);
+        picker.style.display = 'none';
+      };
+    });
+    
+    // Hide picker when clicking elsewhere
+    const hidePicker = (e) => {
+      if (!picker.contains(e.target)) {
+        picker.style.display = 'none';
+        document.removeEventListener('click', hidePicker);
+      }
+    };
+    
+    setTimeout(() => {
+      document.addEventListener('click', hidePicker);
+    }, 100);
+  }
+  
+  async function addReaction(messageId, reaction) {
+    const reactionRef = ref(db, `groups/${GROUP_ID}/messages/${messageId}/reactions/${reaction}/${auth.currentUser.uid}`);
+    const snapshot = await get(reactionRef);
+    
+    if (snapshot.exists()) {
+      // Remove reaction if already exists
+      await remove(reactionRef);
+    } else {
+      // Add reaction
+      await set(reactionRef, true);
+    }
+  }
+  
+  function showMessageOptions(event, messageId, message) {
+    const contextMenu = $('#contextMenu');
+    contextMenu.style.display = 'block';
+    contextMenu.style.left = `${event.clientX}px`;
+    contextMenu.style.top = `${event.clientY}px`;
+    
+    // Store current selected message
+    currentSelectedMessage = { id: messageId, data: message };
+    
+    // Hide delete option if not own message
+    const deleteOption = $('#deleteMessageOption');
+    if (message.uid !== auth.currentUser.uid) {
+      deleteOption.style.display = 'none';
+    } else {
+      deleteOption.style.display = 'flex';
+    }
+    
+    // Add event listeners to context menu items
+    const menuItems = contextMenu.querySelectorAll('.context-menu-item');
+    menuItems.forEach(item => {
+      item.onclick = () => {
+        const action = item.getAttribute('data-action');
+        handleMessageAction(action, messageId, message);
+        contextMenu.style.display = 'none';
+      };
+    });
+    
+    // Hide menu when clicking elsewhere
+    const hideMenu = (e) => {
+      if (!contextMenu.contains(e.target)) {
+        contextMenu.style.display = 'none';
+        document.removeEventListener('click', hideMenu);
+      }
+    };
+    
+    setTimeout(() => {
+      document.addEventListener('click', hideMenu);
+    }, 100);
+  }
+  
+  function showContextMenu(event, messageId, message, isMine) {
+    event.preventDefault();
+    showMessageOptions(event, messageId, message);
+  }
+  
+  async function handleMessageAction(action, messageId, message) {
+    switch (action) {
+      case 'react':
+        // Already handled by reaction button
+        break;
+      case 'reply':
+        const input = role === 'admin' ? $('adminChatInput') : $('userChatInput');
+        input.value = `Replying to ${message.name}: ${message.text} `;
+        input.focus();
+        break;
+      case 'copy':
+        navigator.clipboard.writeText(message.text);
+        showNotification('Message copied to clipboard');
+        break;
+      case 'delete':
+        if (message.uid === auth.currentUser.uid || role === 'admin') {
+          if (confirm('Are you sure you want to delete this message?')) {
+            await remove(ref(db, `groups/${GROUP_ID}/messages/${messageId}`));
+            showNotification('Message deleted');
+          }
+        }
+        break;
+    }
+  }
+  
+  function performGlobalSearch(query, scope) {
+    if (!query.trim()) {
+      // Reset to normal view if query is empty
+      $('#search-results-container').style.display = 'none';
+      const activeTab = document.querySelector(`#nav-${scope} .tab.active`).getAttribute('data-tab');
+      $(`${scope}-tab-${activeTab}`).style.display = 'block';
+      return;
+    }
+    
+    // Hide current tab content and show search results
+    document.querySelectorAll(`#page-${scope} .tab-content`).forEach(t => t.style.display = 'none');
+    $('#search-results-container').style.display = 'block';
+    $('#search-results-list').innerHTML = '<div class="muted" style="text-align: center; padding: 20px;">Searching...</div>';
+    
+    // Perform search across different data types
+    setTimeout(() => {
+      const results = [];
+      
+      // Simulate search results for demonstration
+      // In a real app, you would query Firebase for actual results
+      results.push({
+        type: 'message',
+        title: 'Chat Message',
+        content: `Message containing "${query}"`,
+        meta: 'From: Admin • Today'
+      });
+      
+      results.push({
+        type: 'user',
+        title: 'User',
+        content: `User matching "${query}"`,
+        meta: 'Active now'
+      });
+      
+      results.push({
+        type: 'notice',
+        title: 'Notice',
+        content: `Notice about "${query}"`,
+        meta: 'Posted yesterday'
+      });
+      
+      results.push({
+        type: 'result',
+        title: 'Exam Result',
+        content: `Result for "${query}" exam`,
+        meta: 'Completed last week'
+      });
+      
+      // Display search results
+      $('#search-results-title').textContent = `Search Results for "${query}"`;
+      const resultsList = $('#search-results-list');
+      resultsList.innerHTML = '';
+      
+      if (results.length === 0) {
+        resultsList.innerHTML = '<div class="muted" style="text-align: center; padding: 20px;">No results found</div>';
+        return;
+      }
+      
+      results.forEach(result => {
+        const item = document.createElement('div');
+        item.className = 'search-result-item';
+        item.innerHTML = `
+          <div class="search-result-header">${result.title}</div>
+          <div class="search-result-content">${result.content}</div>
+          <div class="search-result-meta">${result.meta}</div>
+        `;
+        resultsList.appendChild(item);
+      });
+    }, 500);
+  }
+  
+  function initPullToRefresh(scope) {
+    const messagesContainer = scope === 'admin' ? $('adminChatMessages') : $('userChatMessages');
+    const pullToRefreshText = scope === 'admin' ? $('admin-pull-to-refresh') : $('pull-to-refresh');
+    
+    let startY = 0;
+    let currentY = 0;
+    let isRefreshing = false;
+    
+    messagesContainer.addEventListener('scroll', () => {
+      if (messagesContainer.scrollTop === 0) {
+        pullToRefreshText.style.display = 'block';
+      } else {
+        pullToRefreshText.style.display = 'none';
+      }
+    });
+    
+    messagesContainer.addEventListener('touchstart', (e) => {
+      if (messagesContainer.scrollTop === 0) {
+        startY = e.touches[0].clientY;
+      }
+    });
+    
+    messagesContainer.addEventListener('touchmove', (e) => {
+      if (messagesContainer.scrollTop === 0) {
+        currentY = e.touches[0].clientY;
+        const pullDistance = currentY - startY;
+        
+        if (pullDistance > 50 && !isRefreshing) {
+          isRefreshing = true;
+          pullToRefreshText.innerHTML = '<i class="fas fa-sync-alt fa-spin"></i> Refreshing...';
+          
+          // Reload chat
+          setTimeout(() => {
+            bindGroupChat(scope);
+            pullToRefreshText.innerHTML = '<i class="fas fa-sync-alt"></i> Pull down to refresh';
+            isRefreshing = false;
+          }, 1000);
+        }
+      }
+    });
+  }
+
+  /* ======== EXAM BUILDER (ADMIN) ======== */
+  const aQuestions = []; // {q, opts:[a,b,c,d], ans:idx}
+  let currentExamStatus = false;
+  
+  function fillCourseSubject(courseId, subjectId){
+    const cSel=$(courseId), sSel=$(subjectId);
+    cSel.innerHTML = Object.keys(COURSES).map(c=>`<option>${c}</option>`).join('');
+    const setSubs=()=>{
+      const c=cSel.value; const subs=COURSES[c]||[];
+      sSel.innerHTML = subs.map(s=>`<option>${s}</option>`).join('');
+    };
+    cSel.onchange = setSubs; setSubs();
+  }
+
+  function addQuestionAdmin(){
+    const q = $('aQ').value.trim();
+    const o1=$('aO1').value.trim(), o2=$('aO2').value.trim(), o3=$('aO3').value.trim(), o4=$('aO4').value.trim();
+    const ans = parseInt($('aCorrect').value,10);
+    if(!q||!o1||!o2||!o3||!o4){ alert('Fill question and all 4 options.'); return; }
+    if(aQuestions.length>=400){ alert('Limit reached.'); return; } // generous
+    aQuestions.push({q,opts:[o1,o2,o3,o4],ans});
+    $('aQ').value=''; $('aO1').value=''; $('aO2').value=''; $('aO3').value=''; $('aO4').value='';
+    renderAdminQList();
+  }
+  
+  function renderAdminQList(){
+    $('aCount').innerText = aQuestions.length;
+    const box=$('aQList'); box.innerHTML='';
+    aQuestions.forEach((it,idx)=>{
+      const div=document.createElement('div');
+      div.className='q-item';
+      div.innerHTML = `<div><b>Q${idx+1}.</b> ${it.q}</div>
+        <div class="small">A) ${it.opts[0]} &nbsp; B) ${it.opts[1]} &nbsp; C) ${it.opts[2]} &nbsp; D) ${it.opts[3]}</div>
+        <div class="q-meta">Correct: ${['A','B','C','D'][it.ans]}</div>`;
+      box.appendChild(div);
+    });
+  }
+  
+  async function saveExamAdmin(){
+    const course=$('aCourse').value, subject=$('aSubject').value;
+    const duration=parseInt($('aDuration').value,10)||0;
+    if(!course||!subject||!duration){ alert('Select course/subject and duration.'); return; }
+    if(aQuestions.length===0){ alert('Add at least 1 question.'); return; }
+    
+    await set(ref(db, `exams/${course}/${subject}`), {
+      duration, 
+      createdBy: auth.currentUser.uid, 
+      ts: Date.now(),
+      active: currentExamStatus,
+      questions: aQuestions
+    });
+    
+    alert('Exam saved!');
+    updateExamStatusUI();
+    loadExamManagementForAdmin();
+  }
+  
+  async function deleteExamAdmin(){
+    const course=$('aCourse').value, subject=$('aSubject').value;
+    if(!course||!subject){ alert('Select course/subject to delete.'); return; }
+    
+    if(confirm(`Delete ${course} - ${subject} exam? This cannot be undone.`)){
+      await remove(ref(db, `exams/${course}/${subject}`));
+      aQuestions.length = 0;
+      renderAdminQList();
+      alert('Exam deleted!');
+      loadExamManagementForAdmin();
+    }
+  }
+  
+  async function toggleExamStatus(){
+    const course=$('aCourse').value, subject=$('aSubject').value;
+    if(!course||!subject){ alert('Select course/subject first.'); return; }
+    
+    currentExamStatus = $('examActiveToggle').checked;
+    await set(ref(db, `exams/${course}/${subject}/active`), currentExamStatus);
+    updateExamStatusUI();
+    loadExamManagementForAdmin();
+  }
+  
+  function updateExamStatusUI(){
+    const status = currentExamStatus ? 'Active' : 'Inactive';
+    const color = currentExamStatus ? 'var(--ok)' : 'var(--danger)';
+    $('examStatusLabel').innerText = `Exam Status: ${status}`;
+    $('examStatusLabel').style.color = color;
+  }
+
+  async function loadExamManagementForAdmin() {
+    const examsRef = ref(db, 'exams');
+    const snapshot = await get(examsRef);
+    const examList = $('adminExamList');
+    examList.innerHTML = '';
+    
+    if (!snapshot.exists()) {
+      examList.innerHTML = '<div class="muted">No exams created yet</div>';
+      return;
+    }
+    
+    snapshot.forEach(courseNode => {
+      const course = courseNode.key;
+      courseNode.forEach(subjectNode => {
+        const subject = subjectNode.key;
+        const exam = subjectNode.val();
+        
+        const item = document.createElement('div');
+        item.className = 'exam-quick-item';
+        item.innerHTML = `
+          <div class="exam-quick-info">
+            <div><strong>${course} - ${subject}</strong></div>
+            <div class="small muted">${exam.questions?.length || 0} questions • ${exam.duration} mins</div>
+          </div>
+          <div class="exam-quick-status ${exam.active ? 'active' : 'inactive'}">
+            ${exam.active ? 'Active' : 'Inactive'}
+          </div>
+          <div class="exam-quick-action">
+            <button class="btn-ghost small" data-course="${course}" data-subject="${subject}">Manage</button>
+          </div>
+        `;
+        examList.appendChild(item);
+      });
+    });
+    
+    // Add event listeners to manage buttons
+    examList.querySelectorAll('button').forEach(btn => {
+      btn.onclick = function() {
+        const course = this.getAttribute('data-course');
+        const subject = this.getAttribute('data-subject');
+        $('aCourse').value = course;
+        $('aSubject').value = subject;
+        setActiveTab('admin', 'exam');
+        loadExamForAdmin(course, subject);
+      };
+    });
+  }
+
+  async function loadExamForAdmin(course, subject) {
+    const snap = await get(ref(db, `exams/${course}/${subject}`));
+    if (!snap.exists()) return;
+    
+    const exam = snap.val();
+    aQuestions.length = 0;
+    if (exam.questions) {
+      aQuestions.push(...exam.questions);
+    }
+    
+    // Update UI
+    $('aDuration').value = exam.duration || '';
+    $('examActiveToggle').checked = exam.active || false;
+    currentExamStatus = exam.active || false;
+    updateExamStatusUI();
+    renderAdminQList();
+  }
+
+  /* ======== USER EXAM PLAYER ======== */
+  let loadedExam=null, uTimerInt=null, remainingSec=0, userAnswers={}, lockSet={};
+  
+  async function loadExamForUser(){
+    const course=$('uCourse').value, subject=$('uSubject').value;
+    const snap = await get(ref(db, `exams/${course}/${subject}`));
+    if(!snap.exists()){ $('uExamMeta').innerText='No exam found for selection.'; $('userInfoCard').style.display='none'; return; }
+    
+    loadedExam = snap.val();
+    if(!loadedExam.active){
+      $('uExamMeta').innerText = 'This exam is currently inactive.';
+      $('userInfoCard').style.display='none';
+      return;
+    }
+    
+    $('uExamMeta').innerText = `Duration: ${loadedExam.duration} min • Questions: ${loadedExam.questions?.length||0}`;
+    $('userInfoCard').style.display='block';
+    $('userExamCard').style.display='none';
+    $('uResultWrap').innerHTML='';
+    userAnswers={}; lockSet={};
+    // preview title
+    $('uexTitle').innerText = `${course} • ${subject}`;
+    $('uexCount').innerText = `${loadedExam.questions.length} questions`;
+    $('uStartExamBtn').onclick = ()=> startExam(course,subject);
+  }
+  
+  async function loadAvailableExamsForUser() {
+    const examsRef = ref(db, 'exams');
+    const snapshot = await get(examsRef);
+    const quickList = $('userExamQuickList');
+    quickList.innerHTML = '';
+    
+    if (!snapshot.exists()) {
+      quickList.innerHTML = '<div class="muted">No exams available</div>';
+      return;
+    }
+    
+    let hasExams = false;
+    
+    snapshot.forEach(courseNode => {
+      const course = courseNode.key;
+      courseNode.forEach(subjectNode => {
+        const subject = subjectNode.key;
+        const exam = subjectNode.val();
+        
+        if (exam.active) {
+          hasExams = true;
+          const item = document.createElement('div');
+          item.className = 'exam-quick-item';
+          item.innerHTML = `
+            <div class="exam-quick-info">
+              <div><strong>${course} - ${subject}</strong></div>
+              <div class="small muted">${exam.questions?.length || 0} questions • ${exam.duration} mins</div>
+            </div>
+          <div class="exam-quick-action">
+              <button class="btn-ok small" data-course="${course}" data-subject="${subject}">Start Exam</button>
+            </div>
+          `;
+          quickList.appendChild(item);
+        }
+      });
+    });
+    
+    if (!hasExams) {
+      quickList.innerHTML = '<div class="muted">No active exams available</div>';
+    }
+    
+    // Add event listeners to quick start buttons
+    quickList.querySelectorAll('button').forEach(btn => {
+      btn.onclick = function() {
+        const course = this.getAttribute('data-course');
+        const subject = this.getAttribute('data-subject');
+        $('uCourse').value = course;
+        $('uSubject').value = subject;
+        setActiveTab('user', 'exam');
+        loadExamForUser();
+      };
+    });
+  }
+
+  function startExam(course,subject){
+    // validate student info
+    const st = {
+      name: $('stName').value.trim(),
+      father: $('stFather').value.trim(),
+      dob: $('stDob').value,
+      symbol: $('stSymbol').value.trim(),
+      photoDataUrl: ''
+    };
+    if(!st.name||!st.father||!st.dob||!st.symbol){ alert('Fill all student info.'); return; }
+    const f = $('stPhoto').files?.[0];
+    if(f){
+      const reader = new FileReader();
+      reader.onload = ()=>{ st.photoDataUrl = reader.result; beginExam(course,subject,st); };
+      reader.readAsDataURL(f);
+    }else{
+      beginExam(course,subject,st);
+    }
+  }
+
+  function beginExam(course,subject,student){
+    $('userInfoCard').style.display='none';
+    $('userExamCard').style.display='block';
+
+    // timer
+    remainingSec = (parseInt(loadedExam.duration,10)||0)*60;
+    updateTimer();
+    if(uTimerInt) clearInterval(uTimerInt);
+    uTimerInt = setInterval(()=>{
+      remainingSec--; updateTimer();
+      if(remainingSec<=0){ clearInterval(uTimerInt); autoSubmitExam(course,subject,student); }
+    },1000);
+
+    // render questions with improved layout
+    const box=$('uQList'); box.innerHTML='';
+    loadedExam.questions.forEach((q,idx)=>{
+      const questionDiv=document.createElement('div'); 
+      questionDiv.className='question-container';
+      
+      const name=`q_${idx}`;
+      questionDiv.innerHTML = `
+        <div class="question-text"><b>Q${idx+1}.</b> ${q.q}</div>
+        <div class="options-grid">
+          ${q.opts.map((op,i)=>`
+            <label class="option-label" id="option-${idx}-${i}">
+              <input type="radio" name="${name}" value="${i}">
+              <span class="option-text">${String.fromCharCode(65+i)}) ${op}</span>
+            </label>`).join('')}
+        </div>
+        <div class="q-meta">Once selected, it locks (cannot change).</div>`;
+      box.appendChild(questionDiv);
+      
+      // one-tick lock
+      questionDiv.querySelectorAll(`input[name="${name}"]`).forEach(r=>{
+        r.addEventListener('change', (e)=>{
+          if(lockSet[name]) return;
+          userAnswers[name]=parseInt(e.target.value,10);
+          
+          // Add visual feedback for selected option
+          const selectedOption = $(`option-${idx}-${e.target.value}`);
+          document.querySelectorAll(`.option-label`).forEach(opt => {
+            if (opt.id.startsWith(`option-${idx}-`)) {
+              opt.classList.remove('selected');
+            }
+          });
+          selectedOption.classList.add('selected');
+          
+          // lock radios
+          questionDiv.querySelectorAll(`input[name="${name}"]`).forEach(rr=>{
+            if(rr!==e.target) {
+              rr.disabled=true;
+              $(`option-${idx}-${rr.value}`).classList.add('locked');
+            }
+          });
+          lockSet[name]=true;
+        });
+      });
+    });
+
+    $('uSubmitBtn').onclick = ()=> finalizeExam(course,subject,student);
+    $('uCancelBtn').onclick = ()=>{
+      if(confirm('Cancel exam? Your answers will be lost.')){
+        clearInterval(uTimerInt);
+        $('userExamCard').style.display='none';
+      }
+    };
+  }
+  
+  function updateTimer(){
+    const m = Math.max(0,Math.floor(remainingSec/60)).toString().padStart(2,'0');
+    const s = Math.max(0,remainingSec%60).toString().padStart(2,'0');
+    $('uTimer').innerText = `${m}:${s}`;
+  }
+  
+  function autoSubmitExam(course,subject,student,isAuto=false){
+    alert('Time up! Auto-submitting.');
+    finalizeExam(course,subject,student,true);
+  }
+
+  async function finalizeExam(course,subject,student,isAuto=false){
+    clearInterval(uTimerInt);
+    const qs = loadedExam.questions||[];
+    let correct=0;
+    qs.forEach((q,idx)=>{
+      const key=`q_${idx}`;
+      const ans=userAnswers[key];
+      if(ans===q.ans) correct++;
+    });
+    const total=qs.length;
+    const percent = total? Math.round((correct/total)*100):0;
+    const grade = gradeFromPct(percent);
+    const gpa = gpaFromPct(percent);
+
+    // save result
+    const res = {
+      uid: auth.currentUser.uid, student, course, subject,
+      total, correct, percent, grade, gpa, ts: Date.now(), auto:isAuto||false
+    };
+    const resRef = push(ref(db, `results/${auth.currentUser.uid}`), res);
+    await set(ref(db, `resultsByExam/${course}/${subject}/${auth.currentUser.uid}/${resRef.key}`), true);
+
+    // show A4 result (temporary view inside Exam tab)
+    $('userExamCard').style.display='none';
+    $('uResultWrap').innerHTML = renderA4(res, name, email);
+
+    // also show in Profile → Results (this is the permanent place to view)
+    const s = await get(ref(db, `results/${auth.currentUser.uid}`));
+    renderResultsList('userResultsList', s, true);
+    
+    // Reload available exams
+    loadAvailableExamsForUser();
+  }
+
+  /* ===== RESULTS RENDER ===== */
+  function renderA4(res, dispName, dispEmail){
+    const stu = res.student||{};
+    const now = new Date(res.ts||Date.now()).toLocaleString();
+    const rows = `
+      <tr><th>Course</th><td>${res.course}</td><th>Subject</th><td>${res.subject}</td></tr>
+      <tr><th>Total Questions</th><td>${res.total}</td><th>Correct</th><td>${res.correct}</td></tr>
+      <tr><th>Percentage</th><td>${res.percent}%</td><th>Grade</th><td>${res.grade}</td></tr>
+      <tr><th>GPA</th><td>${res.gpa}</td><th>Date/Time</th><td>${now}</td></tr>`;
+    return `
+      <div class="a4">
+        <div class="a4-head">
+          <div>
+            <div class="logo-title">IMS Darpan Computer Business Solutions PTV. LTD</div>
+            <div class="small">Kohalpur-11, Banke</div>
+          </div>
+          <div>
+            <img class="passport" src="${stu.photoDataUrl||''}" alt="photo">
+          </div>
+        </div>
+        <div class="row" style="display:block">
+          <div><b>Student Information</b></div>
+          <div class="small">Name: ${stu.name||''}</div>
+          <div class="small">Father's Name: ${stu.father||''}</div>
+          <div class="small">DOB: ${stu.dob||''}</div>
+          <div class="small">Symbol No.: ${stu.symbol||''}</div>
+          <div class="small">Account: ${dispName||''} • ${dispEmail||''}</div>
+        </div>
+        <div style="margin:8px 0">
+          <table>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        <div class="muted small">Signature ____________________</div>
+        <div style="margin-top:8px">
+          <button onclick="window.print()">Print / Save PDF</button>
+        </div>
+      </div>`;
+  }
+
+  function renderResultsList(containerId, snap, mine=false){
+    const wrap=$(containerId); wrap.innerHTML='';
+    if(!snap.exists()){ wrap.innerHTML='<div class="muted">No results yet.</div>'; return; }
+    snap.forEach(ch=>{
+      const r=ch.val();
+      const card=document.createElement('div');
+      card.innerHTML = renderA4(r, mine?name:'', mine?email:'');
+      wrap.appendChild(card);
+    });
+  }
+
+  async function renderAllResultsForAdmin(allSnap){
+    const wrap=$('adminResultsList'); wrap.innerHTML='';
+    if(!allSnap.exists()){ wrap.innerHTML='<div class="muted">No student results.</div>'; return; }
+    allSnap.forEach(userNode=>{
+      userNode.forEach(resNode=>{
+        const r = resNode.val();
+        const card=document.createElement('div');
+        card.innerHTML = renderA4(r, '', '');
+        wrap.appendChild(card);
+    });
+    });
+  }
+
+  /* ===== NOTICES ===== */
+  async function sendNotice(){
+    const text = $('noticeText').value.trim();
+    if(!text){ alert('Type a notice message.'); return; }
+    let photoDataUrl = '';
+    const f = $('noticeImage').files?.[0];
+    if(f){
+      const reader = new FileReader();
+      reader.onload = async ()=>{
+        photoDataUrl = reader.result;
+        await push(ref(db,'notices'), { uid: auth.currentUser.uid, name, text, photoDataUrl, ts: Date.now() });
+        $('noticeText').value=''; $('noticeImage').value=''; $('noticePreview').src='';
+        alert('Notice sent!');
+      };
+      reader.readAsDataURL(f);
+    }else{
+      await push(ref(db,'notices'), { uid: auth.currentUser.uid, name, text, photoDataUrl, ts: Date.now() });
+      $('noticeText').value=''; $('noticeImage').value=''; $('noticePreview').src='';
+      alert('Notice sent!');
+    }
+  }
+
+  function renderNotices(containerId, snap, canDelete=false){
+    const wrap=$(containerId); wrap.innerHTML='';
+    if(!snap.exists()){ wrap.innerHTML='<div class="muted">No notices yet.</div>'; return; }
+    // Show newest first
+    const items=[];
+    snap.forEach(ch=>{ items.push({key:ch.key, ...ch.val()}); });
+    items.sort((a,b)=> (b.ts||0)-(a.ts||0));
+    items.forEach(n=>{
+      const card=document.createElement('div');
+      card.className='notice-card';
+      card.innerHTML = `
+        <div class="left" style="justify-content:space-between">
+          <div class="left">
+            <div class="avatar">${initialFrom(n.name||'A')}</div>
+            <div>
+              <div><b>${n.name||'Admin'}</b></div>
+              <div class="small muted">${new Date(n.ts||Date.now()).toLocaleString()}</div>
+            </div>
+          </div>
+          ${canDelete?`<button class="btn-ghost small" data-del="${n.key}"><i class="fa fa-trash"></i></button>`:''}
+        </div>
+        <div style="margin-top:6px">${n.text||''}</div>
+        ${n.photoDataUrl?`<img class="notice-img" src="${n.photoDataUrl}" alt="notice image" onclick="showFullscreenImage('${n.photoDataUrl}')">`:''}
+      `;
+      wrap.appendChild(card);
+    });
+    if(canDelete){
+      wrap.querySelectorAll('[data-del]').forEach(btn=>{
+        btn.onclick = async ()=>{
+          const k = btn.getAttribute('data-del');
+          if(confirm('Delete this notice?')) await remove(ref(db, `notices/${k}`));
+        };
+      });
+    }
+  }
+  
+  /* ===== BOOKS ===== */
+  async function uploadBook() {
+    const title = $('#bookTitle').value.trim();
+    const author = $('#bookAuthor').value.trim();
+    const course = $('#bookCourse').value.trim();
+    const file = $('#bookFile').files[0];
+    
+    if (!title || !author || !file) {
+      alert('Please fill all required fields and select a PDF file');
+      return;
+    }
+    
+    try {
+      // Upload file to Firebase Storage
+      const fileRef = storageRef(storage, `books/${Date.now()}_${file.name}`);
+      await uploadBytes(fileRef, file);
+      const downloadURL = await getDownloadURL(fileRef);
+      
+      // Save book info to database
+      await push(ref(db, 'books'), {
+        title,
+        author,
+        course: course || 'General',
+        fileUrl: downloadURL,
+        uploadedBy: auth.currentUser.uid,
+        uploadedByName: name,
+        ts: Date.now()
+      });
+      
+      alert('Book uploaded successfully!');
+      $('#bookTitle').value = '';
+      $('#bookAuthor').value = '';
+      $('#bookCourse').value = '';
+      $('#bookFile').value = '';
+    } catch (error) {
+      console.error('Error uploading book:', error);
+      alert('Error uploading book: ' + error.message);
+    }
+  }
+  
+  function renderBooks(containerId, snap, canDelete=false) {
+    const wrap = $(containerId);
+    wrap.innerHTML = '';
+    
+    if (!snap.exists()) {
+      wrap.innerHTML = '<div class="muted">No books available yet.</div>';
+      return;
+    }
+    
+    const items = [];
+    snap.forEach(ch => {
+      items.push({ key: ch.key, ...ch.val() });
+    });
+    
+    // Sort by timestamp (newest first)
+    items.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    
+    items.forEach(book => {
+      const card = document.createElement('div');
+      card.className = 'book-card';
+      card.innerHTML = `
+        <div class="left">
+          <i class="fas fa-file-pdf book-icon"></i>
+          <div class="book-info">
+            <div><b>${book.title}</b></div>
+            <div class="book-meta">by ${book.author} • ${book.course}</div>
+          </div>
+          <div class="book-view">View</div>
+        </div>
+        ${canDelete ? `<button class="btn-ghost small" data-del="${book.key}" style="margin-top: 8px"><i class="fa fa-trash"></i></button>` : ''}
+      `;
+      
+      card.querySelector('.book-view').onclick = () => {
+        $('#pdfTitle').textContent = book.title;
+        $('#pdfFrame').src = book.fileUrl;
+        $('#pdfViewer').classList.add('active');
+      };
+      
+      if (canDelete) {
+        card.querySelector('[data-del]').onclick = async () => {
+          if (confirm('Delete this book?')) {
+            await remove(ref(db, `books/${book.key}`));
+          }
+        };
+      }
+      
+      wrap.appendChild(card);
+    });
+  }
+  
+  // Close PDF viewer
+  $('#closePdf').onclick = () => {
+    $('#pdfViewer').classList.remove('active');
+    $('#pdfFrame').src = '';
+  };
+  
+  // Fullscreen image viewer functions
+  function showFullscreenImage(imageUrl) {
+    $('#fullscreenImage').src = imageUrl;
+    $('#imageViewer').classList.add('active');
+  }
+  
+  $('#closeImageViewer').onclick = () => {
+    $('#imageViewer').classList.remove('active');
+  };
+  
+  // Load user count for admin panel
+  async function loadUserCountForAdmin() {
+    try {
+      const usersSnapshot = await get(ref(db, 'users'));
+      let userCount = 0;
+      let adminCount = 0;
+      
+      if (usersSnapshot.exists()) {
+        usersSnapshot.forEach(user => {
+          const userData = user.val();
+          if (userData.role === 'admin') {
+            adminCount++;
+          } else {
+            userCount++;
+          }
+        });
+      }
+      
+      // Update user count display in exam tab
+      $('#userCountDisplay').textContent = `Total Users: ${userCount} | Admins: ${adminCount}`;
+      
+      // Update user count in help section
+      $('#adminUserStats').textContent = `Total Users: ${userCount} | Admins: ${adminCount}`;
+      
+    } catch (error) {
+      console.error('Error loading user count:', error);
+      $('#userCountDisplay').textContent = 'Total Users: Error loading';
+      $('#adminUserStats').textContent = 'Total Users: Error loading';
+    }
+  }
+
+  /* ===== NOTIFICATION LISTENER ===== */
+  function listenForNotifications() {
+    // Listen for new messages in group chat
+    onValue(ref(db, `groups/${GROUP_ID}/messages`), (snap) => {
+      if (!snap.exists()) return;
+      
+      const messages = [];
+      snap.forEach(ch => messages.push(ch.val()));
+      
+      // Check if there are new messages (not sent by current user)
+      const newMessages = messages.filter(m => 
+        m.uid !== auth.currentUser.uid && 
+        m.ts > (Date.now() - 10000) // Messages from last 10 seconds
+      );
+      
+      if (newMessages.length > 0) {
+        showNotification(`New message from ${newMessages[0].name}`);
+      }
+    });
+    
+    // Listen for new notices
+    onValue(ref(db, 'notices'), (snap) => {
+      if (!snap.exists()) return;
+      
+      const notices = [];
+      snap.forEach(ch => notices.push({...ch.val(), key: ch.key}));
+      
+      // Check if there are new notices (not sent by current user)
+      const newNotices = notices.filter(n => 
+        n.uid !== auth.currentUser.uid && 
+        n.ts > (Date.now() - 10000) // Notices from last 10 seconds
+      );
+      
+      if (newNotices.length > 0) {
+        showNotification(`New notice from ${newNotices[0].name}`);
+      }
+    });
+    
+    // Listen for friend requests (admin only)
+    if (role === 'admin') {
+      onValue(ref(db, `friendRequests/${auth.currentUser.uid}`), (snap) => {
+        if (!snap.exists()) return;
+        
+        const requests = [];
+        snap.forEach(ch => requests.push({...ch.val(), key: ch.key}));
+        
+        // Check if there are new requests
+        const newRequests = requests.filter(r => 
+          r.ts > (Date.now() - 10000) // Requests from last 10 seconds
+        );
+        
+        if (newRequests.length > 0) {
+          showNotification(`New friend request from ${newRequests[0].name}`);
+        }
+      });
+    }
+    
+    // Listen for exam results (admin only)
+    if (role === 'admin') {
+      onValue(ref(db, 'results'), (snap) => {
+        if (!snap.exists()) return;
+        
+        const results = [];
+        snap.forEach(user => {
+          user.forEach(result => {
+            results.push({...result.val(), userId: user.key, key: result.key});
+          });
+        });
+        
+        // Check if there are new results
+        const newResults = results.filter(r => 
+          r.ts > (Date.now() - 10000) // Results from last 10 seconds
+        );
+        
+        if (newResults.length > 0) {
+          showNotification(`New exam result submitted`);
+        }
+      });
+    }
+  }
+
+  // Initialize the application
+  function initApp() {
+    // Set up image viewer close button
+    $('#closeImageViewer').onclick = () => {
+      $('#imageViewer').classList.remove('active');
+    };
+    
+    // Make showFullscreenImage function globally available
+    window.showFullscreenImage = showFullscreenImage;
+    
+    // Update header title as requested
+    $('user-header').querySelector('.title').textContent = 'दर्पण पाठशाला';
+    $('admin-header').querySelector('.title').textContent = 'दर्पण पाठशाला';
+    
+    console.log('Darpan Book application initialized');
+  }
+
+  // Run initialization when DOM is loaded
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
+  }
+</script>
+</body>
+</html>
